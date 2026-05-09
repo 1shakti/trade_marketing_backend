@@ -1,0 +1,1 @@
+{"version":3,"file":"wallet-param.dto.js","sourceRoot":"","sources":["../../../src/hyperliquid/dto/wallet-param.dto.ts"],"names":[],"mappings":";;;;;;;;;;;;AAAA,qDAAgE;AAChE,6CAA8C;AAE9C,MAAa,cAAc;CAQ1B;AARD,wCAQC;AADC;IANC,IAAA,qBAAW,EAAC;QACX,WAAW,EAAE,0DAA0D;QACvE,OAAO,EAAE,4CAA4C;KACtD,CAAC;IACD,IAAA,4BAAU,GAAE;IACZ,IAAA,mCAAiB,GAAE;;8CACL"}

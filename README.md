@@ -1,99 +1,116 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Trade Marketing Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS backend that fetches public Hyperliquid trading data using only a wallet address.
+No authentication, no wallet connection, no private keys required.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
-
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Setup
 
 ```bash
-$ npm install
+npm install
+cp .env.example .env
+npm run start:dev
 ```
 
-## Compile and run the project
+## Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `HYPERLIQUID_API` | `https://api.hyperliquid.xyz/info` | Hyperliquid Info API URL |
+| `PORT` | `3000` | Server port |
+| `CACHE_TTL` | `30000` | Cache TTL in milliseconds |
+
+## Swagger UI
+
+```
+http://localhost:3000/api/docs
+```
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/hyperliquid/user/:wallet` | Account summary |
+| GET | `/hyperliquid/user/:wallet/trades` | Trade history (max 100) |
+| GET | `/hyperliquid/user/:wallet/positions` | Open positions |
+| GET | `/hyperliquid/user/:wallet/fills` | Fill history |
+| GET | `/hyperliquid/user/:wallet/analytics` | Aggregated analytics |
+| GET | `/hyperliquid/user/:wallet/pnl` | PnL breakdown by asset |
+
+## Query Parameters
+
+| Param | Type | Description |
+|---|---|---|
+| `page` | number | Page number (default: 1) |
+| `limit` | number | Items per page (max: 100) |
+| `range` | `7d` \| `30d` | Preset time range (default: 30d) |
+| `startTime` | number | Custom start time (Unix ms) |
+| `endTime` | number | Custom end time (Unix ms) |
+
+## Example cURL Calls
 
 ```bash
-# development
-$ npm run start
+# Account summary
+curl http://localhost:3000/hyperliquid/user/0x31ca8395cf837de08b24da3f660e77761dfb974b
 
-# watch mode
-$ npm run start:dev
+# Trades (last 30 days)
+curl "http://localhost:3000/hyperliquid/user/0x31ca8395cf837de08b24da3f660e77761dfb974b/trades?range=30d"
 
-# production mode
-$ npm run start:prod
+# Trades (last 7 days, page 1)
+curl "http://localhost:3000/hyperliquid/user/0x31ca8395cf837de08b24da3f660e77761dfb974b/trades?range=7d&page=1&limit=20"
+
+# Open positions
+curl http://localhost:3000/hyperliquid/user/0x31ca8395cf837de08b24da3f660e77761dfb974b/positions
+
+# Fill history
+curl http://localhost:3000/hyperliquid/user/0x31ca8395cf837de08b24da3f660e77761dfb974b/fills
+
+# Analytics
+curl http://localhost:3000/hyperliquid/user/0x31ca8395cf837de08b24da3f660e77761dfb974b/analytics
+
+# PnL
+curl http://localhost:3000/hyperliquid/user/0x31ca8395cf837de08b24da3f660e77761dfb974b/pnl
+
+# Custom date range
+curl "http://localhost:3000/hyperliquid/user/0x31ca8395cf837de08b24da3f660e77761dfb974b/trades?startTime=1700000000000&endTime=1710000000000"
 ```
 
-## Run tests
+## Test Wallets
+
+- `0x31ca8395cf837de08b24da3f660e77761dfb974b`
+- `0x000000000000000000000000000000000000dead`
+
+## Analytics Response Example
+
+```json
+{
+  "wallet": "0x31ca8395cf837de08b24da3f660e77761dfb974b",
+  "totalTrades": 85,
+  "winningTrades": 52,
+  "losingTrades": 33,
+  "winRate": 61.17,
+  "realizedPnl": 1245.22,
+  "unrealizedPnl": 532.11,
+  "totalVolume": 452211.55,
+  "positions": [],
+  "recentTrades": []
+}
+```
+
+## Direct Hyperliquid API Reference
 
 ```bash
-# unit tests
-$ npm run test
+# User fills
+curl -X POST https://api.hyperliquid.xyz/info \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"userFills","user":"0x31ca8395cf837de08b24da3f660e77761dfb974b"}'
 
-# e2e tests
-$ npm run test:e2e
+# Clearinghouse state (positions)
+curl -X POST https://api.hyperliquid.xyz/info \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"clearinghouseState","user":"0x31ca8395cf837de08b24da3f660e77761dfb974b"}'
 
-# test coverage
-$ npm run test:cov
+# Open orders
+curl -X POST https://api.hyperliquid.xyz/info \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"openOrders","user":"0x31ca8395cf837de08b24da3f660e77761dfb974b"}'
 ```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
