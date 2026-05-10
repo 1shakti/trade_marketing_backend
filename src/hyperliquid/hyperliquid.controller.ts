@@ -1,25 +1,13 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Query,
-  UseInterceptors,
-  Logger,
-} from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-} from '@nestjs/swagger';
+import { Controller, Get, Param, Query, UseInterceptors, Logger } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { CacheInterceptor } from '@nestjs/cache-manager';
 import { HyperliquidService } from './hyperliquid.service';
 import { WalletParamDto } from './dto/wallet-param.dto';
 import { QueryFilterDto } from './dto/query-filter.dto';
 
 /**
- * Public analytics endpoints — no auth required.
- * All data is fetched from the Hyperliquid public Info API using wallet address only.
+ * Public Hyperliquid analytics — wallet address only, no auth.
+ * All data fetched via CCXT Hyperliquid integration.
  *
  * Test wallets:
  *   0x31ca8395cf837de08b24da3f660e77761dfb974b
@@ -33,173 +21,110 @@ export class HyperliquidController {
 
   constructor(private readonly service: HyperliquidService) {}
 
-  /**
-   * GET /hyperliquid/user/:wallet
-   * Full account summary: margin, positions count, open orders count.
-   */
   @Get()
-  @ApiOperation({ summary: 'Get account summary for a wallet' })
+  @ApiOperation({ summary: 'Account summary: balance, margin, open positions/orders count' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
-  @ApiResponse({ status: 200, description: 'Account summary' })
+  @ApiResponse({ status: 200 })
   getAccountSummary(@Param() { wallet }: WalletParamDto) {
-    this.logger.log(`Account summary requested for ${wallet}`);
+    this.logger.log(`Account summary: ${wallet}`);
     return this.service.getAccountSummary(wallet);
   }
 
-  /**
-   * GET /hyperliquid/user/:wallet/trades
-   * User fills (trades) with time range and pagination.
-   */
   @Get('trades')
-  @ApiOperation({ summary: 'Get trade history (fills) for a wallet' })
+  @ApiOperation({ summary: 'Trade history — up to 1000 trades, default last 30 days' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
-  @ApiResponse({ status: 200, description: 'List of fills/trades (max 100)' })
-  getTrades(
-    @Param() { wallet }: WalletParamDto,
-    @Query() query: QueryFilterDto,
-  ) {
-    this.logger.log(`Trades requested for ${wallet}`);
-    return this.service.getUserFills(wallet, query);
+  @ApiResponse({ status: 200 })
+  getTrades(@Param() { wallet }: WalletParamDto, @Query() query: QueryFilterDto) {
+    this.logger.log(`Trades: ${wallet}`);
+    return this.service.getTrades(wallet, query);
   }
 
-  /**
-   * GET /hyperliquid/user/:wallet/positions
-   * Open positions from clearinghouse state.
-   */
   @Get('positions')
-  @ApiOperation({ summary: 'Get open positions for a wallet' })
+  @ApiOperation({ summary: 'All open perpetual positions' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
-  @ApiResponse({ status: 200, description: 'List of open positions' })
+  @ApiResponse({ status: 200 })
   getPositions(@Param() { wallet }: WalletParamDto) {
-    this.logger.log(`Positions requested for ${wallet}`);
-    return this.service.getUserPositions(wallet);
+    this.logger.log(`Positions: ${wallet}`);
+    return this.service.getPositions(wallet);
   }
 
-  /**
-   * GET /hyperliquid/user/:wallet/fills
-   * Raw fills with optional time range filter.
-   */
   @Get('fills')
-  @ApiOperation({ summary: 'Get fill history for a wallet' })
+  @ApiOperation({ summary: 'Fill history (alias for trades)' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
-  @ApiResponse({ status: 200, description: 'Fill history (max 100)' })
-  getFills(
-    @Param() { wallet }: WalletParamDto,
-    @Query() query: QueryFilterDto,
-  ) {
-    this.logger.log(`Fills requested for ${wallet}`);
-    return this.service.getUserFills(wallet, query);
+  @ApiResponse({ status: 200 })
+  getFills(@Param() { wallet }: WalletParamDto, @Query() query: QueryFilterDto) {
+    this.logger.log(`Fills: ${wallet}`);
+    return this.service.getTrades(wallet, query);
   }
 
-  /**
-   * GET /hyperliquid/user/:wallet/analytics
-   * Aggregated analytics: win rate, PnL, volume, recent trades.
-   */
   @Get('analytics')
-  @ApiOperation({ summary: 'Get trading analytics for a wallet' })
+  @ApiOperation({ summary: 'Aggregated analytics: win rate, PnL, volume, recent trades' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
   @ApiResponse({
     status: 200,
-    description: 'Analytics summary',
     schema: {
       example: {
         wallet: '0x31ca8395cf837de08b24da3f660e77761dfb974b',
-        totalTrades: 85,
-        winningTrades: 52,
-        losingTrades: 33,
-        winRate: 61.17,
-        realizedPnl: 1245.22,
+        totalTrades: 1000,
+        winningTrades: 612,
+        losingTrades: 388,
+        winRate: 61.2,
+        realizedPnl: 12450.22,
         unrealizedPnl: 532.11,
-        totalVolume: 452211.55,
-        positions: [],
+        totalPnl: 12982.33,
+        totalVolume: 4522115.55,
+        openPositions: 5,
         recentTrades: [],
       },
     },
   })
-  getAnalytics(
-    @Param() { wallet }: WalletParamDto,
-    @Query() query: QueryFilterDto,
-  ) {
-    this.logger.log(`Analytics requested for ${wallet}`);
-    return this.service.getUserAnalytics(wallet, query);
+  getAnalytics(@Param() { wallet }: WalletParamDto, @Query() query: QueryFilterDto) {
+    this.logger.log(`Analytics: ${wallet}`);
+    return this.service.getAnalytics(wallet, query);
   }
 
-  /**
-   * GET /hyperliquid/user/:wallet/pnl
-   * Realized + unrealized PnL breakdown by asset.
-   */
   @Get('pnl')
-  @ApiOperation({ summary: 'Get PnL breakdown for a wallet' })
+  @ApiOperation({ summary: 'PnL breakdown by asset (realized + unrealized)' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
-  @ApiResponse({ status: 200, description: 'PnL summary by asset' })
-  getPnl(
-    @Param() { wallet }: WalletParamDto,
-    @Query() query: QueryFilterDto,
-  ) {
-    this.logger.log(`PnL requested for ${wallet}`);
+  @ApiResponse({ status: 200 })
+  getPnl(@Param() { wallet }: WalletParamDto, @Query() query: QueryFilterDto) {
+    this.logger.log(`PnL: ${wallet}`);
     return this.service.getPnl(wallet, query);
   }
 
-  /**
-   * GET /hyperliquid/user/:wallet/transactions
-   * Ledger updates: deposits, withdrawals, vault deposits/withdrawals.
-   */
-  @Get('transactions')
-  @ApiOperation({ summary: 'Get transaction history (deposits, withdrawals, vault events)' })
+  @Get('orders')
+  @ApiOperation({ summary: 'Historical orders with status (filled, cancelled, open)' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
-  @ApiResponse({
-    status: 200,
-    description: 'Ledger transactions',
-    schema: {
-      example: {
-        wallet: '0x31ca8395cf837de08b24da3f660e77761dfb974b',
-        total: 5,
-        transactions: [
-          {
-            time: 1700492336362,
-            timestamp: '2023-11-20T12:38:56.362Z',
-            hash: '0x1d38de3a...',
-            type: 'vaultDeposit',
-            details: { vault: '0x...', usdc: '373820.12' },
-          },
-        ],
-      },
-    },
-  })
-  getTransactions(
-    @Param() { wallet }: WalletParamDto,
-    @Query() query: QueryFilterDto,
-  ) {
-    this.logger.log(`Transactions requested for ${wallet}`);
+  @ApiResponse({ status: 200 })
+  getOrders(@Param() { wallet }: WalletParamDto, @Query() query: QueryFilterDto) {
+    this.logger.log(`Orders: ${wallet}`);
+    return this.service.getOrders(wallet, query);
+  }
+
+  @Get('transactions')
+  @ApiOperation({ summary: 'Ledger transactions: deposits, withdrawals, vault events' })
+  @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
+  @ApiResponse({ status: 200 })
+  getTransactions(@Param() { wallet }: WalletParamDto, @Query() query: QueryFilterDto) {
+    this.logger.log(`Transactions: ${wallet}`);
     return this.service.getTransactions(wallet, query);
   }
 
-  /**
-   * GET /hyperliquid/user/:wallet/orders
-   * Historical orders with status: filled, cancelled, open.
-   */
-  @Get('orders')
-  @ApiOperation({ summary: 'Get historical orders for a wallet' })
+  @Get('funding')
+  @ApiOperation({ summary: 'Funding payment history' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
-  @ApiResponse({ status: 200, description: 'Historical orders with status' })
-  getOrders(
-    @Param() { wallet }: WalletParamDto,
-    @Query() query: QueryFilterDto,
-  ) {
-    this.logger.log(`Orders requested for ${wallet}`);
-    return this.service.getHistoricalOrders(wallet, query);
+  @ApiResponse({ status: 200 })
+  getFunding(@Param() { wallet }: WalletParamDto, @Query() query: QueryFilterDto) {
+    this.logger.log(`Funding: ${wallet}`);
+    return this.service.getFundingHistory(wallet, query);
   }
 
-  /**
-   * GET /hyperliquid/user/:wallet/spot
-   * Spot token balances.
-   */
   @Get('spot')
-  @ApiOperation({ summary: 'Get spot token balances for a wallet' })
+  @ApiOperation({ summary: 'Spot token balances' })
   @ApiParam({ name: 'wallet', example: '0x31ca8395cf837de08b24da3f660e77761dfb974b' })
-  @ApiResponse({ status: 200, description: 'Spot balances' })
-  getSpotBalances(@Param() { wallet }: WalletParamDto) {
-    this.logger.log(`Spot balances requested for ${wallet}`);
+  @ApiResponse({ status: 200 })
+  getSpot(@Param() { wallet }: WalletParamDto) {
+    this.logger.log(`Spot: ${wallet}`);
     return this.service.getSpotBalances(wallet);
   }
 }

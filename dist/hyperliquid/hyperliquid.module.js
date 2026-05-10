@@ -8,8 +8,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.HyperliquidModule = void 0;
 const common_1 = require("@nestjs/common");
-const axios_1 = require("@nestjs/axios");
-const hyperliquid_api_client_1 = require("./hyperliquid-api.client");
+const hyperliquid_ccxt_client_1 = require("./hyperliquid-ccxt.client");
 const hyperliquid_service_1 = require("./hyperliquid.service");
 const hyperliquid_controller_1 = require("./hyperliquid.controller");
 let HyperliquidModule = class HyperliquidModule {
@@ -17,10 +16,9 @@ let HyperliquidModule = class HyperliquidModule {
 exports.HyperliquidModule = HyperliquidModule;
 exports.HyperliquidModule = HyperliquidModule = __decorate([
     (0, common_1.Module)({
-        imports: [axios_1.HttpModule],
         controllers: [hyperliquid_controller_1.HyperliquidController],
-        providers: [hyperliquid_api_client_1.HyperliquidApiClient, hyperliquid_service_1.HyperliquidService],
-        exports: [hyperliquid_service_1.HyperliquidService, hyperliquid_api_client_1.HyperliquidApiClient],
+        providers: [hyperliquid_ccxt_client_1.HyperliquidCcxtClient, hyperliquid_service_1.HyperliquidService],
+        exports: [hyperliquid_service_1.HyperliquidService],
     })
 ], HyperliquidModule);
 //# sourceMappingURL=hyperliquid.module.js.map
